@@ -70,12 +70,8 @@ public class ConvoNativeBridge {
             } else {
                 activity.startService(intent);
             }
-            activity.runOnUiThread(() -> {
-                try { activity.requestExactAlarmAccess(); }
-                catch (RuntimeException error) {
-                    android.util.Log.e("ConvoNative", "Exact alarm permission screen could not open", error);
-                }
-            });
+            // Do not launch Android Settings while the user is typing their name.
+            // Exact-alarm access can be enabled separately; alarms use the safe fallback otherwise.
         } catch (RuntimeException error) {
             // A native service-start restriction must not crash the WebView/app.
             android.util.Log.e("ConvoNative", "Could not start incoming-call monitor", error);
