@@ -169,8 +169,20 @@ function App() {
     return () => { window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); };
   }, []);
 
+  // Native Android keeps checking for calls while the app is backgrounded.
+  // The Android foreground service schedules one alarm per incoming call.
+  React.useEffect(() => {
+    try {
+      if (name.trim() && window.ConvoNative?.startMonitoring) {
+        window.ConvoNative.startMonitoring(name.trim());
+      }
+    } catch {}
+  }, [name]);
+
   React.useEffect(() => {
     if (!incoming) return;
+    // The native Android ringtone service handles sound in the APK.
+    if (window.ConvoNative?.startMonitoring) return;
     let stopped = false;
     const playChime = () => {
       const ctx = audioContextRef.current;
@@ -366,6 +378,7 @@ function App() {
   }
 
   function dismissIncomingCall(roomName) {
+    try { window.ConvoNative?.stopRingtone(roomName); } catch {}
     setDismissedCalls(previous => {
       const next = [...new Set([...previous, roomName])].slice(-50);
       try { localStorage.setItem('meet-dismissed-calls', JSON.stringify(next)); } catch {}
@@ -377,6 +390,7 @@ function App() {
   async function answerCall(accept) {
     if (!incoming || busy) return;
     const call = incoming;
+    try { window.ConvoNative?.stopRingtone(call.room); } catch {}
     setError('');
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.ready.then(async registration => {
