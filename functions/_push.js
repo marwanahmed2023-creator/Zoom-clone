@@ -44,7 +44,7 @@ export async function sendCallPush(env, callee, caller, room) {
             callee,
             url: "/?incomingCall=" + encodeURIComponent(room)
           }),
-          options: { ttl: 60 }
+          options: { ttl: 120 }
         }, subscription, {
           subject: "https://zoom-clone.pages.dev",
           publicKey: env.VAPID_PUBLIC_KEY,
