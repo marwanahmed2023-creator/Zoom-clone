@@ -169,18 +169,21 @@ function App() {
     return () => { window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); };
   }, []);
 
-  // Start the native Android call monitor once a saved display name is available.
-  // The native service polls independently so incoming calls can ring in the background.
+  // Wait until the user stops editing the display name before starting
+  // the native monitor. This prevents a service-start request per keystroke.
   React.useEffect(() => {
     const cleanName = name.trim();
     if (!cleanName || token) return;
-    try {
-      if (typeof window.ConvoNative?.startMonitoring === 'function') {
-        window.ConvoNative.startMonitoring(cleanName);
+    const timer = window.setTimeout(() => {
+      try {
+        if (typeof window.ConvoNative?.startMonitoring === 'function') {
+          window.ConvoNative.startMonitoring(cleanName);
+        }
+      } catch (err) {
+        console.warn('Could not start native call monitoring:', err);
       }
-    } catch (err) {
-      console.warn('Could not start native call monitoring:', err);
-    }
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, [name, token]);
 
 
