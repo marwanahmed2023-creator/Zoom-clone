@@ -1,0 +1,76 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Public HTTPS URL of the deployed Meet website (for example, https://your-project.pages.dev)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Validate website URL
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          node -e "const u=new URL(process.env.SITE_URL); if(u.protocol!=='https:') throw new Error('The website URL must use HTTPS'); console.log('Building wrapper for',u.origin)"
+
+      - name: Install Capacitor tooling
+        run: |
+          npm install
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Create Android wrapper
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          const siteUrl = new URL(process.env.SITE_URL).origin;
+          writeFileSync('capacitor.config.json', JSON.stringify({
+            appId: 'com.marwanahmed.convo',
+            appName: 'Convo',
+            webDir: 'dist',
+            server: { url: siteUrl, cleartext: false, androidScheme: 'https' },
+            android: { allowMixedContent: false }
+          }, null, 2));
+          NODE
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Convo-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
