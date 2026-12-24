@@ -169,8 +169,19 @@ function App() {
     return () => { window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); };
   }, []);
 
-  // Native background call monitoring is temporarily disabled while
-  // isolating an Android startup crash. Web call detection remains active.
+  // Start the native Android call monitor once a saved display name is available.
+  // The native service polls independently so incoming calls can ring in the background.
+  React.useEffect(() => {
+    const cleanName = name.trim();
+    if (!cleanName || token) return;
+    try {
+      if (typeof window.ConvoNative?.startMonitoring === 'function') {
+        window.ConvoNative.startMonitoring(cleanName);
+      }
+    } catch (err) {
+      console.warn('Could not start native call monitoring:', err);
+    }
+  }, [name, token]);
 
 
   React.useEffect(() => {
