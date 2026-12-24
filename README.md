@@ -39,3 +39,14 @@ This starts the Vite frontend and Express token API; Vite proxies `/api` request
 LiveKit/WebRTC handles media transport. Screen sharing uses the built-in LiveKit conference UI. Actual smoothness depends on device encoding support, browser, network conditions and LiveKit region; test with multiple devices and networks before calling it production-ready.
 
 AI transcription, translation and summaries are intentionally deferred until the core meeting experience is stable.
+
+## Build the Android APK
+
+The repository includes a GitHub Actions workflow that packages the deployed Meet website in an Android app named **Convo**.
+
+1. Open **Actions → Build Android APK → Run workflow**.
+2. Enter the public HTTPS URL of the deployed Cloudflare Pages website.
+3. Run the workflow and wait for it to finish.
+4. Open the completed run and download the **Convo-Android-APK** artifact.
+
+The APK is a native Android WebView wrapper around the deployed website. The website must already be deployed and its server-side API endpoints must be available at the same domain. This workflow creates a debug APK for direct installation; it does not yet add native background-call alarms or ringtone services.
