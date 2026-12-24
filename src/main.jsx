@@ -175,8 +175,8 @@ function App() {
 
   React.useEffect(() => {
     if (!incoming) return;
-    // The native Android ringtone service handles sound in the APK.
-    if (window.ConvoNative?.startMonitoring) return;
+    // Play the in-app ringtone while the incoming-call screen is active.
+    // Background ringing will be restored separately with a stable native monitor.
     let stopped = false;
     const playChime = () => {
       const ctx = audioContextRef.current;
