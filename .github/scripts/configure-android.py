@@ -62,14 +62,24 @@ public class ConvoNativeBridge {
     public void startMonitoring(String identity) {
         if (identity == null || identity.trim().isEmpty()) return;
         String clean = identity.trim();
-        Intent intent = new Intent(activity, IncomingCallMonitorService.class);
-        intent.putExtra("identity", clean);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            activity.startForegroundService(intent);
-        } else {
-            activity.startService(intent);
+        try {
+            Intent intent = new Intent(activity, IncomingCallMonitorService.class);
+            intent.putExtra("identity", clean);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                activity.startForegroundService(intent);
+            } else {
+                activity.startService(intent);
+            }
+            activity.runOnUiThread(() -> {
+                try { activity.requestExactAlarmAccess(); }
+                catch (RuntimeException error) {
+                    android.util.Log.e("ConvoNative", "Exact alarm permission screen could not open", error);
+                }
+            });
+        } catch (RuntimeException error) {
+            // A native service-start restriction must not crash the WebView/app.
+            android.util.Log.e("ConvoNative", "Could not start incoming-call monitor", error);
         }
-        activity.runOnUiThread(activity::requestExactAlarmAccess);
     }
 
     @JavascriptInterface
