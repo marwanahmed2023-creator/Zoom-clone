@@ -169,15 +169,9 @@ function App() {
     return () => { window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); };
   }, []);
 
-  // Native Android keeps checking for calls while the app is backgrounded.
-  // The Android foreground service schedules one alarm per incoming call.
-  React.useEffect(() => {
-    try {
-      if (name.trim() && window.ConvoNative?.startMonitoring) {
-        window.ConvoNative.startMonitoring(name.trim());
-      }
-    } catch {}
-  }, [name]);
+  // Native background call monitoring is temporarily disabled while
+  // isolating an Android startup crash. Web call detection remains active.
+
 
   React.useEffect(() => {
     if (!incoming) return;
