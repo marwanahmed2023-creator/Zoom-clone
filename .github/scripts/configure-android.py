@@ -74,14 +74,7 @@ public class ConvoNativeBridge {
 
     @JavascriptInterface
     public void stopRingtone(String room) {
-        Intent intent = new Intent(activity, CallRingtoneService.class);
-        intent.setAction(CallRingtoneService.ACTION_STOP);
-        intent.putExtra("room", room == null ? "" : room);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            activity.startForegroundService(intent);
-        } else {
-            activity.startService(intent);
-        }
+        activity.stopService(new Intent(activity, CallRingtoneService.class));
         CallAlarmReceiver.cancel(activity, room);
     }
 }
@@ -318,10 +311,7 @@ public class CallRingtoneService extends Service {
     private final Runnable timeout = () -> stopSelf();
 
     static void stopNow(android.content.Context context) {
-        Intent intent = new Intent(context, CallRingtoneService.class);
-        intent.setAction(ACTION_STOP);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent);
-        else context.startService(intent);
+        context.stopService(new Intent(context, CallRingtoneService.class));
     }
 
     @Override public void onCreate() {
