@@ -77,7 +77,7 @@ export async function onRequestGet({ request, env }) {
         let meta;
         try { meta = JSON.parse(room.metadata || "{}"); } catch { return []; }
         if (meta.status !== "ringing" || !sameName(meta.callee, identity)) return [];
-        if (!meta.createdAt || Date.now() - meta.createdAt > 60000) return [];
+        if (!meta.createdAt || Date.now() - meta.createdAt > 120000) return [];
         return [{ room: room.name, caller: meta.caller, createdAt: meta.createdAt }];
       });
       return json({ calls: calls.slice(0, 3) }, 200, request);
@@ -91,7 +91,7 @@ export async function onRequestGet({ request, env }) {
       let meta = {};
       try { meta = JSON.parse(room.metadata || "{}"); } catch {}
       if (!sameName(meta.caller, identity)) return json({ error: "This call does not belong to you." }, 403, request);
-      if (meta.status === "ringing" && Date.now() - meta.createdAt > 60000) return json({ status: "expired" }, 200, request);
+      if (meta.status === "ringing" && Date.now() - meta.createdAt > 120000) return json({ status: "expired" }, 200, request);
       return json({ status: meta.status || "expired" }, 200, request);
     }
     return json({ error: "Unknown call request." }, 400, request);
@@ -114,7 +114,7 @@ export async function onRequestPost({ request, env }) {
       const metadata = JSON.stringify({ caller, callee, status: "ringing", createdAt: Date.now() }, 200, request);
       await serviceRequest(env, "CreateRoom", {
         name: room,
-        emptyTimeout: 90,
+        emptyTimeout: 180,
         maxParticipants: 2,
         metadata,
       });
