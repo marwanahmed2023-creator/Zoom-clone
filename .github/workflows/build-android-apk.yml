@@ -4,9 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: "Public HTTPS URL of the deployed Meet website (for example, https://your-project.pages.dev)"
-        required: true
+        description: "Meet website URL"
+        required: false
+        default: "https://zoom-clone.pages.dev"
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-android-apk.yml"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "src/**"
+      - "public/**"
+      - "index.html"
 
 permissions:
   contents: read
@@ -34,9 +46,9 @@ jobs:
 
       - name: Validate website URL
         env:
-          SITE_URL: ${{ inputs.site_url }}
+          SITE_URL: ${{ inputs.site_url || 'https://zoom-clone.pages.dev' }}
         run: |
-          node -e "const u=new URL(process.env.SITE_URL); if(u.protocol!=='https:') throw new Error('The website URL must use HTTPS'); console.log('Building wrapper for',u.origin)"
+          node -e "const u=new URL(process.env.SITE_URL); if(u.protocol!=='https:') throw new Error('The website URL must use HTTPS'); console.log('Building Convo for',u.origin)"
 
       - name: Install dependencies and build web assets
         run: |
@@ -46,7 +58,7 @@ jobs:
 
       - name: Create Android wrapper
         env:
-          SITE_URL: ${{ inputs.site_url }}
+          SITE_URL: ${{ inputs.site_url || 'https://zoom-clone.pages.dev' }}
         run: |
           node --input-type=module <<'NODE'
           import { writeFileSync } from 'node:fs';
@@ -61,6 +73,27 @@ jobs:
           NODE
           npx cap add android
           npx cap sync android
+
+      - name: Add meeting permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ]
+          marker = '    <application'
+          if marker not in s:
+              raise SystemExit("Android manifest application tag not found")
+          for permission in permissions:
+              if permission not in s:
+                  s = s.replace(marker, permission + '\\n' + marker, 1)
+          p.write_text(s)
+          PY
 
       - name: Build debug APK
         working-directory: android
