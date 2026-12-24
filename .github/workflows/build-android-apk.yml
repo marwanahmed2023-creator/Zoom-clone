@@ -17,6 +17,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - "src/**"
+      - "functions/**"
+      - ".github/scripts/**"
       - "public/**"
       - "index.html"
 
@@ -76,26 +78,8 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add meeting permissions
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          permissions = [
-              '    <uses-permission android:name="android.permission.INTERNET" />',
-              '    <uses-permission android:name="android.permission.CAMERA" />',
-              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
-              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
-          ]
-          marker = '    <application'
-          if marker not in s:
-              raise SystemExit("Android manifest application tag not found")
-          for permission in permissions:
-              if permission not in s:
-                  s = s.replace(marker, permission + '\\n' + marker, 1)
-          p.write_text(s)
-          PY
+      - name: Configure native incoming-call alarm and ringtone
+        run: python3 .github/scripts/configure-android.py
 
       - name: Build debug APK
         working-directory: android
